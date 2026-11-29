@@ -15,6 +15,41 @@ class TestHtiGenLammpsInput(unittest.TestCase):
         self.maxDiff = None
 
     @patch("numpy.random.default_rng")
+    def test_remove_rotation(self, patch_random):
+        patch_random.return_value = MagicMock(integers=MagicMock(return_value=7858))
+        generated = _gen_lammps_input(
+            conf_file="conf.lmp",
+            mass_map=[12.011, 1.008],
+            lamb=0.999,
+            model="graph.pb",
+            m_spring_k=[12.011, 1.008],
+            nsteps=100,
+            timestep=0.001,
+            ens="nvt-langevin",
+            temp=298.15,
+            switch="two-step",
+            step="spring_off",
+            crystal="vega",
+            remove_rotation=True,
+        )
+
+        self.assertIn("compute         internal_temp all temp", generated)
+        self.assertIn("compute_modify  internal_temp extra/dof 6", generated)
+        self.assertIn("thermo_modify   temp internal_temp", generated)
+        self.assertIn("fix             2 all langevin", generated)
+        self.assertIn("zero yes", generated)
+        self.assertIn("fix_modify      2 temp internal_temp", generated)
+        self.assertIn(
+            "velocity        all create ${TEMP} 7858 mom yes rot yes", generated
+        )
+        self.assertIn(
+            "fix             fm all momentum 1 linear 1 1 1 angular", generated
+        )
+        self.assertIn("fix             fc all recenter INIT INIT INIT", generated)
+        self.assertNotIn("group           first id 1", generated)
+        self.assertNotIn("rescale", generated)
+
+    @patch("numpy.random.default_rng")
     def test_template_ff_one_step_is_scaled(self, patch_random):
         patch_random.return_value = MagicMock(integers=MagicMock(return_value=7858))
         generated = _gen_lammps_input(

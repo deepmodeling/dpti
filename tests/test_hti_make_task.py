@@ -106,6 +106,25 @@ class TestHtiMakeTask(unittest.TestCase):
         )
 
     @patch("numpy.random.default_rng")
+    def test_remove_rotation_is_propagated(self, patch_random):
+        patch_random.return_value = MagicMock(integers=MagicMock(return_value=7858))
+        benchmark_dir = os.path.join(self.benchmark_dir, "two_step")
+        test_dir = os.path.join(self.test_dir, "two_step_remove_rotation")
+
+        with open(os.path.join(benchmark_dir, "jdata.json")) as f:
+            jdata = json.load(f)
+        jdata["remove_rotation"] = True
+        dpti.hti.make_tasks(iter_name=test_dir, jdata=jdata, switch="two-step")
+
+        input_file = os.path.join(test_dir, "01.spring_off", "task.000006", "in.lammps")
+        with open(input_file) as f:
+            generated = f.read()
+        self.assertIn(
+            "fix             fm all momentum 1 linear 1 1 1 angular", generated
+        )
+        self.assertNotIn("group           first id 1", generated)
+
+    @patch("numpy.random.default_rng")
     def test_meam_three_step(self, patch_random):
         patch_random.return_value = MagicMock(integers=MagicMock(return_value=7858))
         test_name = "three_step_meam"
