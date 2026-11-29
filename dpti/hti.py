@@ -425,7 +425,11 @@ def _gen_lammps_input(
     custom_variables=None,
     append=None,
     template_ff=None,
+    remove_rotation=False,
 ):
+    if crystal not in {"frenkel", "vega"}:
+        raise RuntimeError("unknow crystal " + crystal)
+
     ret = ""
     ret += "clear\n"
     ret += "# --------------------- VARIABLES-------------------------\n"
@@ -479,6 +483,9 @@ def _gen_lammps_input(
     ret += f"timestep        {timestep}\n"
     ret += "thermo          ${THERMO_FREQ}\n"
     ret += "compute         allmsd all msd\n"
+    if remove_rotation:
+        ret += "compute         internal_temp all temp\n"
+        ret += "compute_modify  internal_temp extra/dof 6\n"
     if 1 - lamb != 0:
         if not isinstance(m_spring_k, list):
             if switch == "three-step":
@@ -507,39 +514,49 @@ def _gen_lammps_input(
             ret += "thermo_style    custom step ke pe etotal enthalpy temp press vol c_e_deep c_e_deep c_allmsd[*]\n"
     ret += "thermo_modify   format 9 %.16e\n"
     ret += "thermo_modify   format 10 %.16e\n"
+    if remove_rotation:
+        ret += "thermo_modify   temp internal_temp\n"
     ret += "dump            1 all custom ${DUMP_FREQ} dump.hti id type x y z vx vy vz\n"
     if ens == "nvt":
         ret += "fix             1 all nvt temp ${TEMP} ${TEMP} ${TAU_T}\n"
+        if remove_rotation:
+            ret += "fix_modify      1 temp internal_temp\n"
     elif ens == "nvt-langevin":
         ret += "fix             1 all nve\n"
         ret += "fix             2 all langevin ${TEMP} ${TEMP} ${TAU_T} %d" % (
             np.random.default_rng().integers(1, 2**16)
         )
-        if crystal == "frenkel":
+        if crystal == "frenkel" or remove_rotation:
             ret += " zero yes\n"
         else:
             ret += " zero no\n"
+        if remove_rotation:
+            ret += "fix_modify      2 temp internal_temp\n"
     elif ens == "npt-iso" or ens == "npt":
         ret += "fix             1 all npt temp ${TEMP} ${TEMP} ${TAU_T} iso ${PRES} ${PRES} ${TAU_P}\n"
+        if remove_rotation:
+            ret += "fix_modify      1 temp internal_temp\n"
     elif ens == "nve":
         ret += "fix             1 all nve\n"
     else:
         raise RuntimeError(f"unknow ensemble {ens}\n")
     ret += "# --------------------- INITIALIZE -----------------------\n"
-    ret += "velocity        all create ${TEMP} %d\n" % (
-        np.random.default_rng().integers(1, 2**16)
-    )
-    if crystal == "frenkel":
+    velocity_seed = np.random.default_rng().integers(1, 2**16)
+    if remove_rotation:
+        ret += f"velocity        all create ${{TEMP}} {velocity_seed} mom yes rot yes\n"
+        ret += "fix             fm all momentum 1 linear 1 1 1 angular\n"
+        ret += "fix             fc all recenter INIT INIT INIT\n"
+    elif crystal == "frenkel":
+        ret += f"velocity        all create ${{TEMP}} {velocity_seed}\n"
         ret += "fix             fc all recenter INIT INIT INIT\n"
         ret += "fix             fm all momentum 1 linear 1 1 1\n"
         ret += "velocity        all zero linear\n"
     elif crystal == "vega":
+        ret += f"velocity        all create ${{TEMP}} {velocity_seed}\n"
         ret += "group           first id 1\n"
         ret += "fix             fc first recenter INIT INIT INIT\n"
         ret += "fix             fm first momentum 1 linear 1 1 1\n"
         ret += "velocity        first zero linear\n"
-    else:
-        raise RuntimeError("unknow crystal " + crystal)
     ret += "# --------------------- RUN ------------------------------\n"
     ret += "run             ${NSTEPS}\n"
     ret += "write_data      out.lmp\n"
@@ -820,6 +837,9 @@ def _make_tasks(
     spring_k = jdata["spring_k"]
     custom_variables = jdata.get("custom_variables", None)
     append = jdata.get("append", None)
+    remove_rotation = jdata.get("remove_rotation", False)
+    if not isinstance(remove_rotation, bool):
+        raise RuntimeError("remove_rotation must be a boolean")
 
     sparam = jdata.get("soft_param", {})
     if sparam:
@@ -976,6 +996,7 @@ def _make_tasks(
                 custom_variables=custom_variables,
                 append=append,
                 template_ff=template_ff,
+                remove_rotation=remove_rotation,
             )
         elif ref == "ideal":
             raise RuntimeError("choose hti_liq.py")

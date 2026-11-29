@@ -148,6 +148,17 @@ unscaled sub-style energy as the coupling derivative. See the
 [`n2p2-water`](examples/ti/n2p2-water/README.md) example for a complete HTI and
 TI path.
 
+For an isolated nonlinear molecule, the `hti` input can set
+`"remove_rotation": true` to project out whole-system translation and rotation
+during the generated LAMMPS trajectories. DPTI then initializes zero total
+linear and angular momentum, removes both every timestep, holds the
+center-of-mass position fixed, and thermostats the remaining `3N-6` degrees of
+freedom. This keeps the internal molecular motion flexible; it does not apply a
+rigid-body fix. The option acts on the entire LAMMPS system and is therefore not
+a per-molecule constraint for a box containing multiple molecules. It also does
+not add the analytical translational or rotational free-energy corrections,
+which must be handled consistently with the chosen molecular reference state.
+
 ### TTI and pTI
 
 The `ti` module generates and computes temperature or pressure integration tasks
