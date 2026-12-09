@@ -1,0 +1,61 @@
+{
+  "equi_conf": null,
+  "ncopies": [
+    1,
+    1,
+    1
+  ],
+  "protect_eps": 1e-08,
+  "model": "graph.pb",
+  "mass_map": [
+    118.71
+  ],
+  "soft_param": {
+    "sigma_0_0": 2.7,
+    "epsilon": 0.01,
+    "activation": 0.5,
+    "n": 1,
+    "alpha_lj": 0.5,
+    "rcut": 6,
+    "_comment": "that's all"
+  },
+  "timestep": 0.002,
+  "thermo_freq": 10,
+  "temp": null,
+  "noneq": {
+    "switch_steps": {
+      "soft_on": [
+        25000
+      ],
+      "deep_on": [
+        50000,
+        100000,
+        250000
+      ],
+      "soft_off": [
+        50000,
+        100000,
+        250000
+      ]
+    },
+    "ncycles": 5,
+    "equi_steps_start": {
+      "soft_on": 10000,
+      "deep_on": 25000,
+      "soft_off": 50000
+    },
+    "equi_steps_end": {
+      "soft_on": 10000,
+      "deep_on": 100000,
+      "soft_off": 100000
+    },
+    "lambda_start": {
+      "soft_on": 0,
+      "deep_on": 0,
+      "soft_off": 1
+    },
+    "langevin": true,
+    "tau_t": 0.1,
+    "seed": 1
+  }
+}

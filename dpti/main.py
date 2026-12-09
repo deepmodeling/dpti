@@ -1,6 +1,17 @@
 import argparse
 
-from . import equi, gdi, hti, hti_ice, hti_liq, hti_water, mti, ti, ti_water
+from . import (
+    equi,
+    gdi,
+    hti,
+    hti_ice,
+    hti_liq,
+    hti_liq_noneq,
+    hti_water,
+    mti,
+    ti,
+    ti_water,
+)
 
 # from . import gdi
 
@@ -20,6 +31,7 @@ def create_parser():
     equi.add_module_subparsers(main_subparsers)
     hti.add_module_subparsers(main_subparsers)
     hti_liq.add_module_subparsers(main_subparsers)
+    hti_liq_noneq.add_module_subparsers(main_subparsers)
     hti_ice.add_module_subparsers(main_subparsers)
     hti_water.add_module_subparsers(main_subparsers)
     ti.add_module_subparsers(main_subparsers)
