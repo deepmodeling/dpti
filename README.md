@@ -140,6 +140,24 @@ dpti hti compute hti --npt ../equi/npt
 Atomic liquids use the `hti_liq` module; ice and liquid water use `hti_ice` and
 `hti_water`, respectively.
 
+Atomic liquids can also be computed by nonequilibrium switching along the same
+three-step path and reference state (`hti_liq_noneq`, experimental). Each task is
+one independent cycle of one step: equilibration at the start end point, a switch in
+which lambda changes linearly in time, equilibration at the other end point, and the
+switch back. The free-energy change of each step is the linear-response estimate
+(W_forward - W_backward) / 2, averaged over cycles, and the dissipated energy
+(W_forward + W_backward) / 2 is reported for every switching time, so that a scan of
+switching times shows whether the switches are slow enough. The `noneq` section of
+the parameter file sets the switching and equilibration steps (per step or common),
+the number of cycles, the end point at which each cycle starts, and the thermostat
+(see [`examples/hti.liquid.noneq.json`](examples/hti.liquid.noneq.json)):
+
+```bash
+dpti hti_liq_noneq gen hti.liquid.noneq.json -o hti_noneq
+# run every hti_noneq/0*/task.*/in.lammps
+dpti hti_liq_noneq compute hti_noneq -t gibbs --npt ../equi/npt
+```
+
 The `hti`, `hti_ice`, and `hti_water` modules accept `template_ff` and
 `template_ff_files` in place of `model`. For HTI scaling, the template must
 contain exactly one `pair_style` command and at least one `pair_coeff` command.
